@@ -189,7 +189,8 @@
   .lg-row,.lg-body{grid-template-columns:36px repeat(var(--days),minmax(0,1fr))}
   .lg-hours span{right:4px}
   .lg-hours i{display:none}
-  .lrow-time{width:64px;font-size:12.5px;font-weight:500}
+  .lrow-time{width:64px;font-size:12.5px;font-weight:500;color:var(--ink-2)}
+  .lrow.done .lrow-time{color:var(--ink-3)}
   .lgrid.week .lblk{padding:2px 3px;font-size:10px}
   .lgrid.week .lblk span{display:none}
   .lgrid.week .lbar{padding:0 3px;font-size:10px}

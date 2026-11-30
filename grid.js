@@ -3675,10 +3675,19 @@ function notifyHTML(){
     quietHTML());
 }
 
-/* ═════════ напоминания о дедлайнах без сервера ═════════ */
-/* Пока Grid открыт: за день и в день дедлайна, в 9:00 — о ваших задачах и
-   задачах без ответственного. В тихие часы напоминание ждёт их конца.
-   Системное уведомление — если браузер разрешил, иначе подсказка в окне.
+/* ═════════ напоминания без сервера ═════════ */
+/* Напоминание открытого Grid — общее для Grid Work и Grid Life: системное уведомление, если
+   браузер разрешил, и подсказка в окне, если Grid на экране. Только системное нельзя:
+   iPhone может не показать его приложению, которое сейчас открыто, — и человек не увидит ничего.
+   n: title, body — уведомление; tag; url — что открыть по нажатию; text — подсказка; open — «Открыть» */
+function remindNow(n){
+  var sys=!!(window.Notification&&Notification.permission==="granted"&&navigator.serviceWorker&&navigator.serviceWorker.controller);
+  if(sys) navigator.serviceWorker.ready.then(function(reg){
+    reg.showNotification(n.title,{body:n.body,tag:n.tag,icon:"icons/grid-192.png",data:{url:n.url}});});
+  if(!sys||document.visibilityState==="visible") flash(n.text,n.open,"Открыть");
+}
+/* Дедлайны Grid Work, пока Grid открыт: за день и в день дедлайна, в 9:00 — о ваших задачах
+   и задачах без ответственного. В тихие часы напоминание ждёт их конца.
    После сна устройства пропущенное старше 10 минут не показываем. */
 function mins(hm){var p=String(hm||"").split(":");return (+p[0]||0)*60+(+p[1]||0);}
 function afterQuiet(ts){
@@ -3705,13 +3714,8 @@ function dueTick(){
   if(COLLAB||!S.store||S.store.kind!=="local"||!prefs().pushDue) return;
   var due=dueBetween(from,now); if(!due.length) return;
   var x=due[0],p=project(x.c.projectId),body=x.what+(p?" · "+p.name:"")+(due.length>1?" · и ещё "+(due.length-1):"");
-  if(window.Notification&&Notification.permission==="granted"&&navigator.serviceWorker&&navigator.serviceWorker.controller){
-    navigator.serviceWorker.ready.then(function(reg){
-      reg.showNotification(x.c.title||"Без названия",{body:body,tag:"due-"+x.c.id,icon:"icons/grid-192.png",
-        data:{url:"grid.html#task="+encodeURIComponent(x.c.id)}});});
-    return;
-  }
-  flash((x.c.title||"Без названия")+" — "+body,function(){location.hash="#task="+encodeURIComponent(x.c.id);},"Открыть");
+  remindNow({title:x.c.title||"Без названия",body:body,tag:"due-"+x.c.id,url:"grid.html#task="+encodeURIComponent(x.c.id),
+    text:(x.c.title||"Без названия")+" — "+body,open:function(){location.hash="#task="+encodeURIComponent(x.c.id);}});
 }
 setInterval(dueTick,20000);
 /* дедлайны в календарь телефона: напоминания за день и в день, в 9:00 */
@@ -4552,7 +4556,7 @@ window.GridKit={$:$,$$:$$,esc:esc,uid:uid,clamp:clamp,ic:ic,ICONS:ICONS,ICON_CHO
   renderSide:renderSide,renderSettings:renderSettings,scrim:scrimEl,
   typeEditor:typeEditor,kindChip:kindChip,orderBetween:orderBetween,byOrder:byOrder,find:find,setMode:setMode,
   attachSwipe:attachSwipe,fitNavTitle:fitNavTitle,navDates:navDates,icsText:icsText,lanes:lanes,
-  collab:COLLAB,systemNotifyHTML:systemNotifyHTML,icsFold:icsFold,saveBlob:saveBlob,fileName:fileName,aboutBody:aboutBody,
+  collab:COLLAB,systemNotifyHTML:systemNotifyHTML,remindNow:remindNow,icsFold:icsFold,saveBlob:saveBlob,fileName:fileName,aboutBody:aboutBody,
   copyBody:copyBody,snapsBody:snapsBody,copyNoticeHTML:copyNoticeHTML,saveCopy:saveCopy,bkChanged:bkChanged,snapDropLife:snapDropLife,
   folderOK:FOLDER_OK,folderBody:folderBody,localNote:localNote,
   push:{url:pushURL,key:pushKey,support:pushSupport,ask:askNotify,subscription:pushSubscription,error:pushError}};

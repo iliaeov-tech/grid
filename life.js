@@ -1384,14 +1384,9 @@ function remindTick(){
   var due=remindersBetween(from,now); if(!due.length) return;
   var x=due[0],show=titleShown(),title=show?x.it.t.title||"Без названия":"Grid Life";
   var body=(show?"":"Напоминание · ")+whenText(x.it,x.at,x.due)+(due.length>1?" · и ещё "+(due.length-1):"");
-  var url="grid.html#life="+encodeURIComponent(x.k);
-  if(granted&&navigator.serviceWorker&&navigator.serviceWorker.controller){
-    navigator.serviceWorker.ready.then(function(reg){
-      reg.showNotification(title,{body:body,tag:"life-"+x.k,icon:"icons/grid-192.png",data:{url:url}});});
-    return;
-  }
-  K.flash((show?title:"Напоминание Grid Life")+" — "+body.replace(/^Напоминание · /,""),
-    function(){location.hash="#life="+encodeURIComponent(x.k);},"Открыть");
+  K.remindNow({title:title,body:body,tag:"life-"+x.k,url:"grid.html#life="+encodeURIComponent(x.k),
+    text:(show?title:"Напоминание Grid Life")+" — "+body.replace(/^Напоминание · /,""),
+    open:function(){location.hash="#life="+encodeURIComponent(x.k);}});
 }
 setInterval(remindTick,20000);
 

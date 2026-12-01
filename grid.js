@@ -681,12 +681,19 @@ function newCard(o){
     done:false,start:"",due:"",priority:"med",status:st?st.id:"",kind:"",assignee:S.me||"",
     archived:false,deletedAt:0,pinned:false,color:"",createdAt:now,updatedAt:now},o);
 }
+/* «+ Задача» — наверху колонки: новая задача встаёт первой под закреплёнными,
+   следующие из того же окошка — по порядку под ней (S.composerAfter — предыдущая) */
 function addCard(colId,title){
   title=(title||"").trim(); if(!title) return;
-  var id=uid("t"),body=newCard({columnId:colId,order:endOf(colId),title:title});
+  var list=cardsIn(colId).filter(function(c){return !c.pinned;}),prev=card(S.composerAfter),i=prev?list.indexOf(prev):-1;
+  var po=i<0?null:prev.order,no=list[i+1]?list[i+1].order:null;
+  var id=uid("t"),body=newCard({columnId:colId,order:orderBetween(po,no),title:title});
   S.cards.push(Object.assign({id:id},body));
   w(S.store.set("cards",id,body));
+  if(needsNormalize(po,no)) normalize(cardsIn(colId),"cards");
+  S.composerAfter=id;
   renderMain();
+  var el=$('[data-card="'+id+'"]'); if(el) el.scrollIntoView({block:"nearest"});
 }
 function addSubtask(pid,title){
   var p=card(pid); title=(title||"").trim(); if(!p||!title) return;
@@ -1286,18 +1293,15 @@ function trackHTML(col){
     (ed?'<button class="icon-btn" data-colmenu="'+esc(col.id)+'" title="Настроить колонку" aria-label="Настроить колонку">'+
       ic("dots")+"</button>":"")+
     "</div>";
-  var body='<div class="track-body" data-body="'+esc(col.id)+'">'+vis.map(groupHTML).join("");
-  if(ed&&S.composer===col.id){
-    body+='<div class="composer"><textarea data-comp="'+esc(col.id)+'" placeholder="Что нужно сделать?" rows="2">'+
+  var add=!ed?"":S.composer===col.id
+    ? '<div class="composer"><textarea data-comp="'+esc(col.id)+'" placeholder="Что нужно сделать?" rows="2">'+
       esc(S.composerText)+"</textarea>"+
       '<div class="row"><button class="btn" data-compadd="'+esc(col.id)+'">Добавить</button>'+
-      '<button class="btn ghost" data-compcancel="1">Отмена</button><span class="hint">Enter</span></div></div>';
-  }else if(ed){
-    body+='<button class="add-card" data-addcard="'+esc(col.id)+'">'+
+      '<button class="btn ghost" data-compcancel="1">Отмена</button><span class="hint">Enter</span></div></div>'
+    : '<button class="add-card" data-addcard="'+esc(col.id)+'">'+
       '<svg viewBox="0 0 24 24" style="width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round"><path d="M12 5v14M5 12h14"></path></svg>Задача</button>';
-  }
-  body+="</div>";
-  return '<section class="track" data-col="'+esc(col.id)+'">'+head+body+"</section>";
+  var body='<div class="track-body" data-body="'+esc(col.id)+'">'+vis.map(groupHTML).join("")+"</div>";
+  return '<section class="track" data-col="'+esc(col.id)+'">'+head+(add?'<div class="track-add">'+add+"</div>":"")+body+"</section>";
 }
 function renderBoard(){
   var list=cols(),ed=canEdit();
@@ -2243,7 +2247,6 @@ function placeCardSlot(x,y){
     var r=cards[i].getBoundingClientRect();
     if(r.height&&y<r.top+r.height/2){before=cards[i];break;}
   }
-  if(!before) before=$(".composer",target)||$(".add-card",target);
   if(before) target.insertBefore(drag.slot,before); else target.appendChild(drag.slot);
 }
 function placeColSlot(x){
@@ -4044,7 +4047,7 @@ mainEl.addEventListener("click",function(e){
     var col=column(el.dataset.colmenu); if(col) openColMenu(el,col);
     return;}
   if((el=t.closest("[data-colname]"))){S.renaming=el.dataset.colname;renderMain();return;}
-  if((el=t.closest("[data-addcard]"))){S.composer=el.dataset.addcard;S.composerText="";renderMain();return;}
+  if((el=t.closest("[data-addcard]"))){S.composer=el.dataset.addcard;S.composerText="";S.composerAfter=null;renderMain();return;}
   if((el=t.closest("[data-compadd]"))){addCard(el.dataset.compadd,S.composerText);S.composerText="";renderMain();return;}
   if(t.closest("[data-compcancel]")){S.composer=null;S.composerText="";renderMain();return;}
   if((el=t.closest("[data-upload]"))&&el.dataset.upload==="project"){pickFile({});return;}

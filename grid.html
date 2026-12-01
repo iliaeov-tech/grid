@@ -236,8 +236,9 @@ select.pick{padding:7px 10px;border-radius:99px;border:1px solid var(--line-2);
   display:flex;flex-direction:column;gap:8px;scrollbar-width:thin}
 .track-body.hot{background:var(--accent-soft)}
 
-/* «+ Задача» живёт внутри списка, сразу под последней карточкой */
-.add-card{padding:7px 8px;border-radius:var(--r-m);color:var(--ink-3);flex:none;
+/* «+ Задача» и окошко новой задачи — под шапкой колонки, задачи прокручиваются под ними */
+.track-add{flex:none;padding:8px 8px 0}
+.add-card{width:100%;padding:7px 8px;border-radius:var(--r-m);color:var(--ink-3);
   font-size:13px;text-align:left;display:flex;align-items:center;gap:7px;transition:all .15s}
 .add-card:hover{background:var(--surface);color:var(--ink);box-shadow:var(--sh-1)}
 .add-track{flex:0 0 240px;align-self:flex-start;border:1.5px dashed var(--line-2);
